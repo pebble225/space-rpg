@@ -1,5 +1,44 @@
 from enum import Enum, auto
 
+
+class Stat:
+	def __init__(self, minValue: float | None = None, maxValue: float | None = None):
+		self.offset: float = 0
+		self.bonus: float = 0
+		self.min = minValue
+		self.max = maxValue
+		self.modifiers = []
+
+	def GetInt(self) -> int:
+		return int(self.GetFloat())
+
+	def GetFloat(self) -> float:
+		value = self.offset * (1 + self.bonus)
+
+		if self.max is not None and value > self.max:
+			return self.max
+		elif self.min is not None and value < self.min:
+			return self.min
+		else:
+			return value
+
+	def Add(self, value: float):
+		self.offset += value
+
+	def AddPercentage(self, percent: float):
+		"""
+		This changes the value of the offset. BonusAddPercentage() changes the value of the bonus percentage.
+		"""
+		self.offset += percent / 100.0
+
+	def BonusAddPercentage(self, percent: float):
+		self.bonus += percent / 100.0
+
+	def ResetModifiers(self):
+		self.offset = 0
+		self.bonus = 0
+
+
 class Item:
 	def __init__(self, name: str):
 		self.name = name
@@ -29,10 +68,11 @@ class ShipSlot(Enum):
 
 
 class ShipItem(UniqueItem):
-	def __init__(self, name: str, slotType: ShipSlot):
+	def __init__(self, name: str, slotType: ShipSlot, formFactor: str):
 		super().__init__(name)
 		self.modifiers: list[str] = []
 		self.slotType = slotType
+		self.formFactor = formFactor
 		self.slots = []
 
 	def AddSlot(self, name: str, slotType: ShipSlot, formFactor: str, required: bool = False):
@@ -48,64 +88,23 @@ class ShipItem(UniqueItem):
 
 
 class WeaponItem(ShipItem):
-	def __init__(self, name: str, slotType: ShipSlot):
-		super().__init__(name, slotType)
+	def __init__(self, name: str, slotType: ShipSlot, formFactor: str):
+		super().__init__(name, slotType, formFactor)
 
 
 class KineticWeaponItem(WeaponItem):
-	def __init__(self, name: str,
-						baseDamage: float,
-						criticalChance: float,
-						criticalMultiplier: float,
-						jammingChance: float,
-						jammingDuration: int,
-						fireRate: float):
-		super().__init__(name, ShipSlot.WEAPON_KINETIC)
-		self.baseDamage = baseDamage
-		self.criticalChance = criticalChance
-		self.criticalMultiplier = criticalMultiplier
-		self.jammingChance = jammingChance
-		self.jammingDuration = jammingDuration
-		self.fireRate = fireRate
-
-
-
-class Stat:
-	def __init__(self, value: float = 0, minValue: float | None = None, maxValue: float | None = None):
-		self.base_value: float = value # this might not be used
-		self.offset: float = 0
-		self.bonus: float = 0
-		self.min = minValue
-		self.max = maxValue
-
-	def SetBase(self, value: float):
-		self.base_value = value
-
-	def GetInt(self) -> int:
-		return int(self.GetFloat())
-
-	def GetFloat(self) -> float:
-		value = (self.base_value + self.offset) * (1 + self.bonus)
-
-		if self.max is not None and value > self.max:
-			return self.max
-		elif self.min is not None and value < self.min:
-			return self.min
-		else:
-			return value
-
-	def Add(self, value: float):
-		self.offset += value
-
-	def AddPercentage(self, percent: float):
-		self.offset += percent / 100.0
-
-	def BonusAddPercentage(self, percent: float):
-		self.bonus += percent / 100.0
-
-	def ResetModifiers(self):
-		self.offset = 0
-		self.bonus = 0
+	def __init__(self, name: str, formFactor: str):
+		super().__init__(name, ShipSlot.WEAPON_KINETIC, formFactor)
+		self.baseDamage = Stat()
+		self.criticalChance = Stat()
+		self.criticalMultiplier = Stat()
+		self.jammingChance = Stat()
+		self.jammingDuration = Stat()
+		self.jammed = False
+		self.fireRate = Stat()
+		"""
+		Measures how many times the turret fires every 10 in-game turns.
+		"""
 
 class ShipSheet:
 	def __init__(self, name: str):
@@ -140,22 +139,4 @@ class ShipSheet:
 		self.cargoVolume = Stat()
 
 		self.module: ShipItem | None = None
-		self.weapons = []
-
-	def AddKineticWeapon(self,
-						 baseDamage: float,
-						 criticalChance: float,
-						 criticalMultiplier: float,
-						 jammingChance: float,
-						 jammingDuration: int,
-						 fireRate: float):
-		self.weapons.append({
-			"type": "kinetic",
-			"baseDamage": baseDamage,
-			"criticalChance": criticalChance,
-			"criticalMultiplier": criticalMultiplier,
-			"jammingChance": jammingChance,
-			"jammingDuration": jammingDuration,
-			"fireDelay": 10.0 / fireRate,
-			"fireTimer": 0
-		})
+		self.weapons: list[WeaponItem] = []
