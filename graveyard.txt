@@ -1,0 +1,16 @@
+class PercentStat:# maybe depricate
+	def __init__(self, value: float):
+		self.value: float = value
+		self.offset: int = 0
+
+	def SetInitial(self, value: float):
+		self.value = value
+
+	def Get(self) -> float:
+		return self.value + float(self.offset)/100
+
+	def AddPercent(self, percent: int):
+		self.offset += percent
+
+	def ResetModifiers(self):
+		self.offset = 0
